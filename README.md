@@ -55,3 +55,5 @@ cmake \
   ..
 make
 ```
+
+For macOS, put your public key in `faf_pub.pem` and run `./build.sh macos-arm64`. It must be run on an Apple silicon Mac.

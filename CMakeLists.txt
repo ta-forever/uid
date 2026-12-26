@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.5)
 
 project(faf-uid CXX C)
 
@@ -34,6 +34,9 @@ include_directories(${CRYPTOPP_INCLUDE_DIRS})
 if (WIN32)
   set(machine_info_src machine_info_win.cpp)
   set(machine_info_libs wbemuuid.lib)
+elseif(APPLE)
+  set(machine_info_src machine_info_mac.cpp)
+  set(machine_info_libs "-framework ApplicationServices" "-framework CoreFoundation" "-framework IOKit")
 else()
   set(machine_info_src machine_info_linux.cpp)
 endif()
@@ -54,7 +57,10 @@ if (WIN32 AND (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR
   add_definitions(-DWIN32FAFUID)
 endif()
 
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
+# macOS has no static system libraries
+if (NOT APPLE)
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -static")
+endif()
 
 add_executable(faf-uid
   uid.cpp
@@ -77,9 +83,14 @@ target_link_libraries(faf-uid
   )
 
 # Strip exe to reduce file size
+if (APPLE)
+  set(strip_options) # -s takes a file name there
+else()
+  set(strip_options -s)
+endif()
 add_custom_command(TARGET faf-uid
   POST_BUILD
-  COMMAND ${CMAKE_STRIP} -s "$<TARGET_FILE:faf-uid>"
+  COMMAND ${CMAKE_STRIP} ${strip_options} "$<TARGET_FILE:faf-uid>"
   COMMENT "Stripping executable $<TARGET_FILE_NAME:faf-uid>"
   )
 
